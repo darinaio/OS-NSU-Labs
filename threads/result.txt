@@ -1,0 +1,84 @@
+/*1. Подсчитать количество работников из региона Америка на каждой (!) должности.
+Вывести: код должности, название должности, количество работников.
+Сортировать: число работников по убыванию, название должности.
+2. Среди менеджеров, у которых есть хотя бы один подчиненный из Европы, найти менеджера (менеджеров), имеющего наименьший стаж.
+Вывести: код работника, дата приема на работу.
+Сортировать: код работника.
+3. Определить месяц, в котором было трудоустроено больше всего менеджеров.
+Вывести: месяц трудоустройства.
+*/
+
+
+
+/*1*/
+
+SELECT
+    j.job_id,
+    j.job_title,
+    COUNT(e.employee_id) AS employee_count
+FROM employees e
+JOIN departments d ON e.department_id = d.department_id
+JOIN locations l ON d.location_id = l.location_id
+JOIN countries c ON l.country_id = c.country_id
+JOIN regions r ON c.region_id = r.region_id
+JOIN jobs j ON e.job_id = j.job_id
+WHERE r.region_name = 'Americas'
+GROUP BY j.job_id, j.job_title
+ORDER BY employee_count DESC, j.job_title;
+
+
+/*2*/
+
+WITH managers_with_subs AS (
+    SELECT m.employee_id, m.hire_date
+    FROM employees e
+    JOIN employees m ON e.manager_id = m.employee_id
+    JOIN departments d ON e.department_id = d.department_id
+    JOIN locations l ON d.location_id = l.location_id
+    JOIN countries c ON l.country_id = c.country_id
+    JOIN regions r ON c.region_id = r.region_id
+    GROUP BY m.employee_id, m.hire_date
+),
+managers_without_europe AS (
+    SELECT m.employee_id, m.hire_date
+    FROM employees e
+    JOIN employees m ON e.manager_id = m.employee_id
+    JOIN departments d ON e.department_id = d.department_id
+    JOIN locations l ON d.location_id = l.location_id
+    JOIN countries c ON l.country_id = c.country_id
+    JOIN regions r ON c.region_id = r.region_id
+    WHERE r.region_name <> 'Europe'
+    GROUP BY m.employee_id, m.hire_date
+),
+managers_with_europe AS (
+    SELECT employee_id, hire_date
+    FROM managers_with_subs
+    EXCEPT
+    SELECT employee_id, hire_date
+    FROM managers_without_europe
+),
+min_experience_managers AS (
+    SELECT employee_id, hire_date
+    FROM managers_with_europe
+    WHERE hire_date = (SELECT MAX(hire_date) FROM managers_with_europe)
+)
+SELECT *
+FROM min_experience_managers
+ORDER BY employee_id;
+
+/*3*/
+
+WITH managers AS (
+    SELECT DISTINCT m.employee_id, m.hire_date
+    FROM employees m
+    WHERE m.employee_id IN (SELECT DISTINCT manager_id FROM employees WHERE manager_id IS NOT NULL)
+)
+SELECT TO_CHAR(hire_date, 'Month') AS hire_month_name
+FROM managers
+GROUP BY hire_month_name
+ORDER BY COUNT(*) DESC
+LIMIT 1;
+
+
+
+

@@ -1,0 +1,27 @@
+1.
+nm hello_1
+ldd hello_1
+readelf hello_1 -a(-s)
+
+2.
+gcc -c hello_static.c -o hello_static.o
+ar rcs libhello_static.a hello_static.o
+gcc hello_2.c -o hello_2 -L. -lhello_static 
+3.
+gcc -fPIC -c hello_dynamic.c -o hello_dynamic.o
+*  -fPIC (Position Independent Code)
+gcc -shared -o libhello_dynamic.so hello_dynamic.o
+gcc hello_3.c -o hello_3 -L. -lhello_dynamic
+export LD_LIBRARY_PATH=.:$LD_LIBRARY_PATH
+4.
+gcc -fPIC -c hello_dyn_runtime.c -o hello_dyn_runtime.o
+gcc -shared -o libhello_dyn_runtime.so hello_dyn_runtime.o
+gcc hello_4.c -o hello_4 -ldl
+export LD_LIBRARY_PATH=.:$LD_LIBRARY_PATH
+
+3.1.
+diff ./buba/test/1GB.zip ./test/1GB.zip
+cmp ./buba/test/1GB.zip ./test/1GB.zip 
+md5sum ./buba/test/1GB.zip ./test/1GB.zip
+
+
